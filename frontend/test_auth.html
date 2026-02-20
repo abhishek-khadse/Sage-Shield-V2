@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Authentication</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; background: #f8f9fa; border-radius: 4px; }
+        .error { color: #dc3545; }
+        .success { color: #28a745; }
+        .api-test { margin-top: 20px; }
+        .api-test button { background: #6c757d; color: white; padding: 8px 12px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; }
+        .api-test button:hover { background: #5a6268; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 SageShield Authentication Test</h1>
+        
+        <div class="form-group">
+            <label>Username:</label>
+            <input type="text" id="username" value="admin">
+        </div>
+        
+        <div class="form-group">
+            <label>Password:</label>
+            <input type="password" id="password" value="admin123">
+        </div>
+        
+        <button onclick="login()">Login</button>
+        
+        <div class="form-group">
+            <button onclick="logout()">Logout</button>
+        </div>
+        
+        <div id="result" class="result"></div>
+        
+        <div class="api-test">
+            <h3>🧪 Test API Endpoints</h3>
+            <button class="api-test" onclick="testNetworkStatus()">Test Network Status</button>
+            <button class="api-test" onclick="testNetworkTraffic()">Test Network Traffic</button>
+            <button class="api-test" onclick="testBlockedIPs()">Test Blocked IPs</button>
+            <button class="api-test" onclick="testSystemStatus()">Test System Status</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    localStorage.setItem('auth_token', data.access_token);
+                    document.getElementById('result').innerHTML = 
+                        `<div class="success">✅ Login successful!</div>
+                        <div>User: ${data.user.username} (${data.user.role})</div>
+                        <div>Token: ${data.access_token.substring(0, 20)}...</div>`;
+                } else {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ Login failed: ${data.error || 'Unknown error'}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Login error: ${error.message}</div>`;
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('auth_token');
+            document.getElementById('result').innerHTML = 
+                `<div class="success">✅ Logged out!</div>`;
+        }
+        
+        async function testNetworkStatus() {
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Please login first!</div>`;
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/network/status`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="success">✅ Network Status API working!</div>
+                        <div>CPU: ${data.data.cpu.percent}%</div>
+                        <div>Memory: ${data.data.memory.percent}%</div>`;
+                } else {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ Network Status failed: ${response.status}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Network Status error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testNetworkTraffic() {
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Please login first!</div>`;
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/network/traffic`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="success">✅ Network Traffic API working!</div>`;
+                } else {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ Network Traffic failed: ${response.status}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Network Traffic error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testBlockedIPs() {
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Please login first!</div>`;
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/network/blocked-ips`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="success">✅ Blocked IPs API working!</div>
+                        <div>Count: ${data.data.count}</div>`;
+                } else {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ Blocked IPs failed: ${response.status}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Blocked IPs error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testSystemStatus() {
+            const token = localStorage.getItem('auth_token');
+            if (!token) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ Please login first!</div>`;
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/system/status`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="success">✅ System Status API working!</div>`;
+                } else {
+                    document.getElementById('result').innerHTML = 
+                        `<div class="error">❌ System Status failed: ${response.status}</div>`;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = 
+                    `<div class="error">❌ System Status error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>
